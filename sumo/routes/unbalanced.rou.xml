@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">
+    <!-- Vehicle type distribution -->
+    <vTypeDistribution id="veh_dist">
+        <vType id="car" accel="2.6" decel="4.5" sigma="0.5" length="4.5" minGap="2.5" maxSpeed="13.89" probability="0.75"/>
+        <vType id="motorcycle" accel="3.5" decel="5.0" sigma="0.5" length="2.2" minGap="1.5" maxSpeed="13.89" probability="0.20" vClass="motorcycle"/>
+        <vType id="bus" accel="1.5" decel="4.0" sigma="0.5" length="10.0" minGap="3.0" maxSpeed="11.11" probability="0.05" vClass="bus"/>
+    </vTypeDistribution>
+
+    <!-- 12 Routes (3 movements per approach) -->
+    <route id="N_R" edges="N2C C2W"/>
+    <route id="N_S" edges="N2C C2S"/>
+    <route id="N_L" edges="N2C C2E"/>
+
+    <route id="E_R" edges="E2C C2N"/>
+    <route id="E_S" edges="E2C C2W"/>
+    <route id="E_L" edges="E2C C2S"/>
+
+    <route id="S_R" edges="S2C C2E"/>
+    <route id="S_S" edges="S2C C2N"/>
+    <route id="S_L" edges="S2C C2W"/>
+
+    <route id="W_R" edges="W2C C2S"/>
+    <route id="W_S" edges="W2C C2E"/>
+    <route id="W_L" edges="W2C C2N"/>
+
+    <!-- Scenario 2: Unbalanced Traffic (N=800, S=600, E=200, W=150; 1750 veh/h total) -->
+    <!-- North (Heavy) -->
+    <flow id="unbal_N_R" type="veh_dist" route="N_R" begin="0" end="3600" vehsPerHour="160" departLane="0" departSpeed="max"/>
+    <flow id="unbal_N_S" type="veh_dist" route="N_S" begin="0" end="3600" vehsPerHour="480" departLane="1" departSpeed="max"/>
+    <flow id="unbal_N_L" type="veh_dist" route="N_L" begin="0" end="3600" vehsPerHour="160" departLane="2" departSpeed="max"/>
+
+    <!-- East (Light) -->
+    <flow id="unbal_E_R" type="veh_dist" route="E_R" begin="0" end="3600" vehsPerHour="40"  departLane="0" departSpeed="max"/>
+    <flow id="unbal_E_S" type="veh_dist" route="E_S" begin="0" end="3600" vehsPerHour="120" departLane="1" departSpeed="max"/>
+    <flow id="unbal_E_L" type="veh_dist" route="E_L" begin="0" end="3600" vehsPerHour="40"  departLane="2" departSpeed="max"/>
+
+    <!-- South (Moderate-Heavy) -->
+    <flow id="unbal_S_R" type="veh_dist" route="S_R" begin="0" end="3600" vehsPerHour="120" departLane="0" departSpeed="max"/>
+    <flow id="unbal_S_S" type="veh_dist" route="S_S" begin="0" end="3600" vehsPerHour="360" departLane="1" departSpeed="max"/>
+    <flow id="unbal_S_L" type="veh_dist" route="S_L" begin="0" end="3600" vehsPerHour="120" departLane="2" departSpeed="max"/>
+
+    <!-- West (Very Light) -->
+    <flow id="unbal_W_R" type="veh_dist" route="W_R" begin="0" end="3600" vehsPerHour="30"  departLane="0" departSpeed="max"/>
+    <flow id="unbal_W_S" type="veh_dist" route="W_S" begin="0" end="3600" vehsPerHour="90"  departLane="1" departSpeed="max"/>
+    <flow id="unbal_W_L" type="veh_dist" route="W_L" begin="0" end="3600" vehsPerHour="30"  departLane="2" departSpeed="max"/>
+</routes>

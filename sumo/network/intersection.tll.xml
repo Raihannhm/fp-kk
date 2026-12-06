@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tlLogics xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/tllogic_file.xsd">
+    <!--
+        4-Phase Split-Phase Traffic Light Logic at Center (C)
+        12 controlled links ordered clockwise by incoming edge:
+        Indices 0..2  : N2C (Right->W, Straight->S, Left->E)
+        Indices 3..5  : E2C (Right->N, Straight->W, Left->S)
+        Indices 6..8  : S2C (Right->E, Straight->N, Left->W)
+        Indices 9..11 : W2C (Right->S, Straight->E, Left->N)
+
+        Baseline Fixed-Time: 30s Green + 3s Yellow per phase (total cycle = 132s)
+    -->
+    <tlLogic id="C" type="static" programID="0" offset="0">
+        <!-- Phase 1: North Green & Yellow -->
+        <phase duration="30" state="GGGrrrrrrrrr"/>
+        <phase duration="3"  state="yyyrrrrrrrrr"/>
+        <!-- Phase 2: East Green & Yellow -->
+        <phase duration="30" state="rrrGGGrrrrrr"/>
+        <phase duration="3"  state="rrryyyrrrrrr"/>
+        <!-- Phase 3: South Green & Yellow -->
+        <phase duration="30" state="rrrrrrGGGrrr"/>
+        <phase duration="3"  state="rrrrrryyyrrr"/>
+        <!-- Phase 4: West Green & Yellow -->
+        <phase duration="30" state="rrrrrrrrrGGG"/>
+        <phase duration="3"  state="rrrrrrrrryyy"/>
+    </tlLogic>
+</tlLogics>
