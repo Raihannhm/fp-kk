@@ -106,7 +106,7 @@ class TraCIController:
         logic = traci.trafficlight.getAllProgramLogics(self.tls_id)[0]
         for idx, sumo_idx in enumerate(GREEN_PHASE_INDICES):
             dur = float(green_times[idx])
-            logic.phases[sumo_idx].duration = du
+            logic.phases[sumo_idx].duration = dur
             logic.phases[sumo_idx].minDur = dur
             logic.phases[sumo_idx].maxDur = dur
 
