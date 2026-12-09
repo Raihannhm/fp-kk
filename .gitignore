@@ -17,6 +17,9 @@ sumo/output/*.csv
 sumo/output/*.json
 *.log
 
+# Hasil run_optimization.py
+results/
+
 # IDE & OS
 .vscode/
 .idea/
