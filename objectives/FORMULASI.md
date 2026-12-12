@@ -29,6 +29,20 @@ sebanding `g_i − 10`. Solusi akhir dibulatkan ke detik.
 30 partikel, maks 100 iterasi, `w` 0,9 → 0,4, `c1 = c2 = 1,5`, `v_max` 20% rentang.
 Berhenti lebih awal jika gbest tidak membaik 25 iterasi. Rencana yang sedang berjalan dijadikan satu partikel awal.
 
+## Optimizer pembanding: GWO dan ACO
+
+Pilih lewat `--optimizer pso|gwo|aco|all`. Ketiganya memakai constraint, *repair*, pembulatan, objective function,
+dan rencana awal yang sama, dengan 30 individu dan maks 100 iterasi.
+
+**ACO** (`aco/`) memakai ACOR, ACO untuk domain kontinu (Socha & Dorigo, 2008, *EJOR* 185(3)):
+
+- Feromon = arsip 30 solusi terbaik, diberi bobot menurut peringkat: `w_l ∝ exp(−(l−1)² / (2·q²·k²))`, `q = 0,1`.
+- Tiap semut memilih satu solusi panduan sesuai bobot, lalu tiap durasi hijau diambil dari distribusi Gaussian
+  di sekitar panduan dengan `σ = ξ · Σ|s_e − s_panduan| / (k − 1)`, `ξ = 0,85`.
+- 30 semut baru digabung ke arsip, lalu 30 terbaik disimpan (yang terburuk "menguap").
+
+Berhenti lebih awal jika solusi terbaik tidak membaik 25 iterasi.
+
 ## Model delay
 
 Delay per lajur memakai HCM control delay, `d = d1 + d2`:
