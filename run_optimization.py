@@ -27,7 +27,9 @@ from traci_integration import APPROACH_EDGES, TraCIController
 from traci_integration.traci_controller import CONFIG_DIR
 
 SCENARIOS = ("balanced", "unbalanced", "high_volume")
-MODELS = ("fixed", *OBJECTIVES)
+BASELINES = ("fixed", "actuated")   # tanpa optimizer
+MODELS = (*BASELINES, *OBJECTIVES)
+ACTUATED_FILE = CONFIG_DIR.parent / "network" / "actuated.add.xml"
 OPTIMIZERS = {"pso": pso_optimize, "gwo": gwo_optimize, "aco": aco_optimize}
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 
@@ -49,8 +51,9 @@ class DemandAwareController(TraCIController):
     """
 
     def __init__(self, scenario: str, run_dir: Path, seed: int, window: float = 300.0,
-                 gui: bool = False, record: bool = False):
+                 gui: bool = False, record: bool = False, actuated: bool = False):
         super().__init__(scenario=scenario, gui=gui)
+        self.actuated = actuated
         self.run_dir = run_dir
         self.seed = seed
         self.window = window
@@ -74,7 +77,10 @@ class DemandAwareController(TraCIController):
             "--queue-output", out("queue"),
             "--tripinfo-output.write-unfinished", "true",
             "--tripinfo-output.write-undeparted", "true",
+            *(["--additional-files", str(ACTUATED_FILE)] if self.actuated else []),
         ])
+        if self.actuated:
+            traci.trafficlight.setProgram(self.tls_id, "actuated")
         for phase, edge in enumerate(APPROACH_EDGES):
             for lane in range(traci.edge.getLaneNumber(edge)):
                 for link in traci.lane.getLinks(f"{edge}_{lane}"):
@@ -171,14 +177,16 @@ def summarize(tripinfo: Path) -> dict:
 
 def run(scenario: str, model: str, seed: int = 1, steps: int = 3600, interval: int = 132,
         gui: bool = False, optimizer: str = "pso", record: bool = False) -> dict:
-    suffix = "" if optimizer == "pso" or model == "fixed" else f"_{optimizer}"
+    baseline = model in BASELINES
+    suffix = "" if optimizer == "pso" or baseline else f"_{optimizer}"
     run_dir = RESULTS_DIR / scenario / f"{model}{suffix}_seed{seed}"
-    with DemandAwareController(scenario, run_dir, seed, gui=gui, record=record) as ctrl:
+    with DemandAwareController(scenario, run_dir, seed, gui=gui, record=record,
+                               actuated=model == "actuated") as ctrl:
         solver = Solver(ctrl, seed, optimizer=optimizer)
         history = ctrl.run_optimization_loop(
             total_steps=steps,
             control_interval=interval,
-            pso_solver=None if model == "fixed" else solver,
+            pso_solver=None if baseline else solver,
             objective_fn=OBJECTIVES.get(model),
         )["history"]
         if record:
@@ -189,10 +197,11 @@ def run(scenario: str, model: str, seed: int = 1, steps: int = 3600, interval: i
     result = {
         "scenario": scenario,
         "model": model,
-        "optimizer": "fixed" if model == "fixed" else optimizer,
+        "optimizer": model if baseline else optimizer,
         "seed": seed,
         **summarize(run_dir / f"{scenario}_tripinfo.xml"),
         "pso_max_s": round(max(solver.times), 3) if solver.times else 0.0,
+        "opt_mean_s": round(sum(solver.times) / len(solver.times), 4) if solver.times else 0.0,
     }
     (run_dir / "summary.json").write_text(json.dumps({**result, "history": history}, indent=2), encoding="utf-8")
     return result
@@ -217,7 +226,7 @@ def main() -> None:
           f"{'fairness':>10}{'opt maks':>10}  delay N/E/S/W")
     for scenario in scenarios:
         for model in models:
-            model_opts = ("pso",) if model == "fixed" else optimizers
+            model_opts = ("pso",) if model in BASELINES else optimizers
             for opt in model_opts:
                 for seed in args.seeds:
                     r = run(scenario, model, seed, args.steps, args.interval, args.gui,

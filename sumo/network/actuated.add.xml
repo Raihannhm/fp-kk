@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Baseline adaptif: kontrol actuated bawaan SUMO (detektor otomatis per lajur).
+     Hijau diperpanjang selama kendaraan terdeteksi (gap <= max-gap), dibatasi
+     minDur/maxDur = g_min/g_max optimizer (10..60 s) agar sebanding. -->
+<additional>
+    <tlLogic id="C" type="actuated" programID="actuated" offset="0">
+        <param key="max-gap" value="3.0"/>
+        <param key="detector-gap" value="2.0"/>
+        <param key="passing-time" value="2.0"/>
+        <phase duration="30" minDur="10" maxDur="60" state="GGGrrrrrrrrr"/>
+        <phase duration="3"  state="yyyrrrrrrrrr"/>
+        <phase duration="30" minDur="10" maxDur="60" state="rrrGGGrrrrrr"/>
+        <phase duration="3"  state="rrryyyrrrrrr"/>
+        <phase duration="30" minDur="10" maxDur="60" state="rrrrrrGGGrrr"/>
+        <phase duration="3"  state="rrrrrryyyrrr"/>
+        <phase duration="30" minDur="10" maxDur="60" state="rrrrrrrrrGGG"/>
+        <phase duration="3"  state="rrrrrrrrryyy"/>
+    </tlLogic>
+</additional>
