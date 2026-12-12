@@ -27,6 +27,9 @@ TITLES = {
     "ttt_gwo": "GWO - Total Travel Time",
     "shannon_gwo": "GWO - Shannon Entropy",
     "hybrid_gwo": "GWO - Hybrid",
+    "ttt_aco": "ACO - Total Travel Time",
+    "shannon_aco": "ACO - Shannon Entropy",
+    "hybrid_aco": "ACO - Hybrid",
 }
 APPROACH = ["N", "E", "S", "W"]
 # posisi lampu di garis henti tiap pendekatan (meter dari pusat)

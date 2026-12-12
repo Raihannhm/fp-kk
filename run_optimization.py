@@ -4,6 +4,7 @@
     python run_optimization.py --scenario all --model all --seeds 1 2 3
 
 Model: fixed (baseline P1), ttt (A), shannon (B), hybrid (C).
+Optimizer: pso (utama), gwo dan aco (pembanding); pilih dengan --optimizer.
 """
 
 import argparse
@@ -18,6 +19,7 @@ from pathlib import Path
 
 import traci
 
+from aco import optimize as aco_optimize
 from gwo import optimize as gwo_optimize
 from objectives import OBJECTIVES, degree_of_saturation, shannon_entropy
 from pso import optimize as pso_optimize
@@ -26,7 +28,7 @@ from traci_integration.traci_controller import CONFIG_DIR
 
 SCENARIOS = ("balanced", "unbalanced", "high_volume")
 MODELS = ("fixed", *OBJECTIVES)
-OPTIMIZERS = {"pso": pso_optimize, "gwo": gwo_optimize}
+OPTIMIZERS = {"pso": pso_optimize, "gwo": gwo_optimize, "aco": aco_optimize}
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 
 
@@ -197,7 +199,7 @@ def run(scenario: str, model: str, seed: int = 1, steps: int = 3600, interval: i
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Optimasi sinyal PSO/GWO pada simulasi SUMO.")
+    parser = argparse.ArgumentParser(description="Optimasi sinyal PSO/GWO/ACO pada simulasi SUMO.")
     parser.add_argument("--scenario", choices=(*SCENARIOS, "all"), default="balanced")
     parser.add_argument("--model", choices=(*MODELS, "all"), default="ttt")
     parser.add_argument("--optimizer", choices=(*OPTIMIZERS, "all"), default="pso")
