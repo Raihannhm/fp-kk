@@ -1,6 +1,8 @@
 import argparse
 import json
 from pathlib import Path
+import shutil
+import sys
 import traci
 
 TLS_ID = "C"
@@ -26,8 +28,19 @@ class TraCIController:
 
     def connect(self) -> None:
         binary = "sumo-gui" if self.gui else "sumo"
+        exe = shutil.which(binary)
+        if exe is None:
+            for name in (binary, f"{binary}.exe"):
+                candidate = Path(sys.executable).parent / name
+                if candidate.exists():
+                    exe = str(candidate)
+                    break
+        if exe is None:
+            raise FileNotFoundError(
+                f"{binary} tidak ditemukan. Aktifkan venv atau instal eclipse-sumo."
+            )
         cfg = CONFIG_DIR / f"{self.scenario}.sumocfg"
-        traci.start([binary, "-c", str(cfg), "--no-warnings", "true"])
+        traci.start([exe, "-c", str(cfg), "--no-warnings", "true"])
 
     def close(self) -> None:
         traci.close()

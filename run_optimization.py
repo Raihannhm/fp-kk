@@ -46,14 +46,17 @@ class DemandAwareController(TraCIController):
     masih tertahan karena lengan penuh), lalu dirata-rata pada jendela waktu.
     """
 
-    def __init__(self, scenario: str, run_dir: Path, seed: int, window: float = 300.0, gui: bool = False):
+    def __init__(self, scenario: str, run_dir: Path, seed: int, window: float = 300.0,
+                 gui: bool = False, record: bool = False):
         super().__init__(scenario=scenario, gui=gui)
         self.run_dir = run_dir
         self.seed = seed
         self.window = window
+        self.record = record
         self._arrivals = deque()     # (waktu, fase, lajur)
         self._seen = set()
         self._lane_of_turn = {}
+        self.traj = []
 
     def connect(self) -> None:
         ensure_sumo_on_path()
@@ -86,6 +89,18 @@ class DemandAwareController(TraCIController):
                 route = traci.vehicle.getRoute(vid)
                 self._arrivals.append((now, *self._lane_of_turn[(route[0], route[1])]))
                 self._seen.add(vid)
+            if self.record:
+                veh = []
+                for vid in traci.vehicle.getIDList():
+                    x, y = traci.vehicle.getPosition(vid)
+                    v = traci.vehicle.getSpeed(vid)
+                    veh.append([round(x, 1), round(y, 1), round(v, 1)])
+                self.traj.append({
+                    "t": round(now, 1),
+                    "tls": traci.trafficlight.getRedYellowGreenState(self.tls_id),
+                    "green": [round(g, 1) for g in self.get_green_durations()],
+                    "veh": veh,
+                })
 
     def get_lane_flows(self) -> list:
         now = traci.simulation.getTime()
@@ -153,10 +168,10 @@ def summarize(tripinfo: Path) -> dict:
 
 
 def run(scenario: str, model: str, seed: int = 1, steps: int = 3600, interval: int = 132,
-        gui: bool = False, optimizer: str = "pso") -> dict:
+        gui: bool = False, optimizer: str = "pso", record: bool = False) -> dict:
     suffix = "" if optimizer == "pso" or model == "fixed" else f"_{optimizer}"
     run_dir = RESULTS_DIR / scenario / f"{model}{suffix}_seed{seed}"
-    with DemandAwareController(scenario, run_dir, seed, gui=gui) as ctrl:
+    with DemandAwareController(scenario, run_dir, seed, gui=gui, record=record) as ctrl:
         solver = Solver(ctrl, seed, optimizer=optimizer)
         history = ctrl.run_optimization_loop(
             total_steps=steps,
@@ -164,6 +179,10 @@ def run(scenario: str, model: str, seed: int = 1, steps: int = 3600, interval: i
             pso_solver=None if model == "fixed" else solver,
             objective_fn=OBJECTIVES.get(model),
         )["history"]
+        if record:
+            (run_dir / f"{scenario}_traj.json").write_text(
+                json.dumps(ctrl.traj), encoding="utf-8"
+            )
 
     result = {
         "scenario": scenario,
@@ -186,6 +205,7 @@ def main() -> None:
     parser.add_argument("--steps", type=int, default=3600)
     parser.add_argument("--interval", type=int, default=132, help="detik antar optimasi")
     parser.add_argument("--gui", action="store_true")
+    parser.add_argument("--record", action="store_true", help="rekam trajektori untuk animasi GIF")
     args = parser.parse_args()
 
     scenarios = SCENARIOS if args.scenario == "all" else (args.scenario,)
@@ -198,7 +218,8 @@ def main() -> None:
             model_opts = ("pso",) if model == "fixed" else optimizers
             for opt in model_opts:
                 for seed in args.seeds:
-                    r = run(scenario, model, seed, args.steps, args.interval, args.gui, optimizer=opt)
+                    r = run(scenario, model, seed, args.steps, args.interval, args.gui,
+                            optimizer=opt, record=args.record)
                     print(f"{scenario:<12}{model:<9}{r['optimizer']:<5}{seed:>4}{r['completed']:>9}{r['avg_waiting_s']:>9}"
                           f"{r['avg_delay_s']:>9}{r['fairness']:>10}{r['pso_max_s']:>10}  {r['arm_delay_s']}",
                           flush=True)

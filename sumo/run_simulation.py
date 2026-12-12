@@ -18,9 +18,10 @@ def _find_sumo(gui: bool = False) -> str:
     found = shutil.which(binary)
     if found:
         return found
-    venv_bin = Path(sys.executable).parent / binary
-    if venv_bin.exists():
-        return str(venv_bin)
+    for name in (binary, f"{binary}.exe"):
+        venv_bin = Path(sys.executable).parent / name
+        if venv_bin.exists():
+            return str(venv_bin)
     raise FileNotFoundError(f"{binary} not found. Activate .venv or install eclipse-sumo.")
 
 
