@@ -18,13 +18,15 @@ from pathlib import Path
 
 import traci
 
+from gwo import optimize as gwo_optimize
 from objectives import OBJECTIVES, degree_of_saturation, shannon_entropy
-from pso import optimize
+from pso import optimize as pso_optimize
 from traci_integration import APPROACH_EDGES, TraCIController
 from traci_integration.traci_controller import CONFIG_DIR
 
 SCENARIOS = ("balanced", "unbalanced", "high_volume")
 MODELS = ("fixed", *OBJECTIVES)
+OPTIMIZERS = {"pso": pso_optimize, "gwo": gwo_optimize}
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 
 
@@ -105,15 +107,16 @@ class DemandAwareController(TraCIController):
 
 
 class Solver:
-    """pso_solver untuk run_optimization_loop (P2), sekaligus mencatat waktu hitung."""
+    """Solver optimasi untuk run_optimization_loop (P2), sekaligus mencatat waktu hitung."""
 
-    def __init__(self, controller: TraCIController, seed: int):
+    def __init__(self, controller: TraCIController, seed: int, optimizer: str = "pso"):
         self.controller = controller
         self.seed = seed
+        self.optimizer_fn = OPTIMIZERS[optimizer]
         self.times = []
 
     def __call__(self, objective_function, constraints):
-        result = optimize(
+        result = self.optimizer_fn(
             objective_function,
             constraints,
             seed=self.seed * 1000 + len(self.times),
@@ -150,10 +153,11 @@ def summarize(tripinfo: Path) -> dict:
 
 
 def run(scenario: str, model: str, seed: int = 1, steps: int = 3600, interval: int = 132,
-        gui: bool = False) -> dict:
-    run_dir = RESULTS_DIR / scenario / f"{model}_seed{seed}"
+        gui: bool = False, optimizer: str = "pso") -> dict:
+    suffix = "" if optimizer == "pso" or model == "fixed" else f"_{optimizer}"
+    run_dir = RESULTS_DIR / scenario / f"{model}{suffix}_seed{seed}"
     with DemandAwareController(scenario, run_dir, seed, gui=gui) as ctrl:
-        solver = Solver(ctrl, seed)
+        solver = Solver(ctrl, seed, optimizer=optimizer)
         history = ctrl.run_optimization_loop(
             total_steps=steps,
             control_interval=interval,
@@ -164,6 +168,7 @@ def run(scenario: str, model: str, seed: int = 1, steps: int = 3600, interval: i
     result = {
         "scenario": scenario,
         "model": model,
+        "optimizer": "fixed" if model == "fixed" else optimizer,
         "seed": seed,
         **summarize(run_dir / f"{scenario}_tripinfo.xml"),
         "pso_max_s": round(max(solver.times), 3) if solver.times else 0.0,
@@ -173,9 +178,10 @@ def run(scenario: str, model: str, seed: int = 1, steps: int = 3600, interval: i
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Optimasi sinyal PSO pada simulasi SUMO.")
+    parser = argparse.ArgumentParser(description="Optimasi sinyal PSO/GWO pada simulasi SUMO.")
     parser.add_argument("--scenario", choices=(*SCENARIOS, "all"), default="balanced")
     parser.add_argument("--model", choices=(*MODELS, "all"), default="ttt")
+    parser.add_argument("--optimizer", choices=(*OPTIMIZERS, "all"), default="pso")
     parser.add_argument("--seeds", type=int, nargs="+", default=[1])
     parser.add_argument("--steps", type=int, default=3600)
     parser.add_argument("--interval", type=int, default=132, help="detik antar optimasi")
@@ -184,15 +190,18 @@ def main() -> None:
 
     scenarios = SCENARIOS if args.scenario == "all" else (args.scenario,)
     models = MODELS if args.model == "all" else (args.model,)
-    print(f"{'scenario':<12}{'model':<9}{'seed':>4}{'selesai':>9}{'tunggu':>9}{'delay':>9}"
-          f"{'fairness':>10}{'PSO maks':>10}  delay N/E/S/W")
+    optimizers = tuple(OPTIMIZERS) if args.optimizer == "all" else (args.optimizer,)
+    print(f"{'scenario':<12}{'model':<9}{'opt':<5}{'seed':>4}{'selesai':>9}{'tunggu':>9}{'delay':>9}"
+          f"{'fairness':>10}{'opt maks':>10}  delay N/E/S/W")
     for scenario in scenarios:
         for model in models:
-            for seed in args.seeds:
-                r = run(scenario, model, seed, args.steps, args.interval, args.gui)
-                print(f"{scenario:<12}{model:<9}{seed:>4}{r['completed']:>9}{r['avg_waiting_s']:>9}"
-                      f"{r['avg_delay_s']:>9}{r['fairness']:>10}{r['pso_max_s']:>10}  {r['arm_delay_s']}",
-                      flush=True)
+            model_opts = ("pso",) if model == "fixed" else optimizers
+            for opt in model_opts:
+                for seed in args.seeds:
+                    r = run(scenario, model, seed, args.steps, args.interval, args.gui, optimizer=opt)
+                    print(f"{scenario:<12}{model:<9}{r['optimizer']:<5}{seed:>4}{r['completed']:>9}{r['avg_waiting_s']:>9}"
+                          f"{r['avg_delay_s']:>9}{r['fairness']:>10}{r['pso_max_s']:>10}  {r['arm_delay_s']}",
+                          flush=True)
 
 
 if __name__ == "__main__":
