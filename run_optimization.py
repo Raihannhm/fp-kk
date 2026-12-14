@@ -51,9 +51,11 @@ class DemandAwareController(TraCIController):
     """
 
     def __init__(self, scenario: str, run_dir: Path, seed: int, window: float = 300.0,
-                 gui: bool = False, record: bool = False, actuated: bool = False):
+                 gui: bool = False, record: bool = False, actuated: bool = False,
+                 delay: int = 40):
         super().__init__(scenario=scenario, gui=gui)
         self.actuated = actuated
+        self.delay = delay
         self.run_dir = run_dir
         self.seed = seed
         self.window = window
@@ -78,6 +80,8 @@ class DemandAwareController(TraCIController):
             "--tripinfo-output.write-unfinished", "true",
             "--tripinfo-output.write-undeparted", "true",
             *(["--additional-files", str(ACTUATED_FILE)] if self.actuated else []),
+            # GUI: langsung jalan, jeda per step supaya bisa diamati, tutup sendiri saat selesai
+            *(["--start", "true", "--quit-on-end", "true", "--delay", str(self.delay)] if self.gui else []),
         ])
         if self.actuated:
             traci.trafficlight.setProgram(self.tls_id, "actuated")
@@ -176,12 +180,12 @@ def summarize(tripinfo: Path) -> dict:
 
 
 def run(scenario: str, model: str, seed: int = 1, steps: int = 3600, interval: int = 132,
-        gui: bool = False, optimizer: str = "pso", record: bool = False) -> dict:
+        gui: bool = False, optimizer: str = "pso", record: bool = False, delay: int = 40) -> dict:
     baseline = model in BASELINES
     suffix = "" if optimizer == "pso" or baseline else f"_{optimizer}"
     run_dir = RESULTS_DIR / scenario / f"{model}{suffix}_seed{seed}"
     with DemandAwareController(scenario, run_dir, seed, gui=gui, record=record,
-                               actuated=model == "actuated") as ctrl:
+                               actuated=model == "actuated", delay=delay) as ctrl:
         solver = Solver(ctrl, seed, optimizer=optimizer)
         history = ctrl.run_optimization_loop(
             total_steps=steps,
@@ -215,7 +219,8 @@ def main() -> None:
     parser.add_argument("--seeds", type=int, nargs="+", default=[1])
     parser.add_argument("--steps", type=int, default=3600)
     parser.add_argument("--interval", type=int, default=132, help="detik antar optimasi")
-    parser.add_argument("--gui", action="store_true")
+    parser.add_argument("--gui", action="store_true", help="tampilkan sumo-gui")
+    parser.add_argument("--delay", type=int, default=40, help="jeda ms per step di sumo-gui (besar = lambat)")
     parser.add_argument("--record", action="store_true", help="rekam trajektori untuk animasi GIF")
     args = parser.parse_args()
 
@@ -230,7 +235,7 @@ def main() -> None:
             for opt in model_opts:
                 for seed in args.seeds:
                     r = run(scenario, model, seed, args.steps, args.interval, args.gui,
-                            optimizer=opt, record=args.record)
+                            optimizer=opt, record=args.record, delay=args.delay)
                     print(f"{scenario:<12}{model:<9}{r['optimizer']:<5}{seed:>4}{r['completed']:>9}{r['avg_waiting_s']:>9}"
                           f"{r['avg_delay_s']:>9}{r['fairness']:>10}{r['pso_max_s']:>10}  {r['arm_delay_s']}",
                           flush=True)
