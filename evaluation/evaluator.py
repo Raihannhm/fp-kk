@@ -1,9 +1,3 @@
-"""P5 — Evaluasi performa dan perbandingan model eksperimen.
-
-Signature sesuai README bagian 4D:
-    results = evaluate(waiting_time, queue_length, travel_time, throughput, phase_delays)
-"""
-
 import csv
 from pathlib import Path
 import random
@@ -22,22 +16,17 @@ MODELS = ("fixed", "ttt", "shannon", "hybrid")
 FIXED_GREENS = [30.0, 30.0, 30.0, 30.0]
 APPROACH_EDGES = ("N2C", "E2C", "S2C", "W2C")
 
-
 def _mean(xs) -> float:
     if isinstance(xs, (int, float)):
         return float(xs)
     vals = [float(x) for x in xs]
     return sum(vals) / len(vals) if vals else 0.0
 
-
 def jains_index(delays: list[float]) -> float:
-    """Jain's Fairness Index: (sum d)^2 / (n * sum d^2), rentang [1/n, 1]."""
     denom = len(delays) * sum(d * d for d in delays)
     return (sum(delays) ** 2 / denom) if denom > 0 else 1.0
 
-
 def evaluate(waiting_time, queue_length, travel_time, throughput, phase_delays) -> dict:
-    """Hitung 5 metrik utama P5 sesuai interface README bagian 4D."""
     delays = [max(float(d), 0.0) for d in phase_delays]
     total_tt = float(travel_time) if isinstance(travel_time, (int, float)) else sum(float(t) for t in travel_time)
     lo, hi = min(delays), max(delays)
@@ -56,7 +45,6 @@ def evaluate(waiting_time, queue_length, travel_time, throughput, phase_delays) 
 
 
 def evaluate_sumo(tripinfo: Path, queue: Path | None = None, duration_s: float = 3600.0) -> dict:
-    """Evaluasi langsung dari file `tripinfo.xml` dan `queue.xml` hasil SUMO."""
     per_arm = {arm: [] for arm in "NESW"}
     waits, travel_times, completed = [], [], 0
 
@@ -89,9 +77,7 @@ def evaluate_sumo(tripinfo: Path, queue: Path | None = None, duration_s: float =
     res["avg_delay_s"] = round(_mean(all_d), 2)
     return res
 
-
 def dummy_dataset(seeds=(1, 2, 3)) -> list[dict]:
-    """Bangkitkan dummy dataset (Tahap 1) tanpa perlu menjalankan SUMO."""
     rows = []
     for scenario, base_flows in SCENARIOS.items():
         for model in MODELS:
@@ -111,7 +97,6 @@ def dummy_dataset(seeds=(1, 2, 3)) -> list[dict]:
 
 
 def compare_models(rows: list[dict], baseline: str = "fixed") -> list[dict]:
-    """Rata-ratakan hasil antar-seed dan hitung % perubahan terhadap baseline."""
     grouped: dict[tuple[str, str], list[dict]] = {}
     for r in rows:
         grouped.setdefault((r["scenario"], r["model"]), []).append(r)
@@ -133,13 +118,11 @@ def compare_models(rows: list[dict], baseline: str = "fixed") -> list[dict]:
         r["ttt_gain_pct"] = round((b["total_travel_time_s"] - r["total_travel_time_s"]) / b_tt * 100, 2)
     return avg_rows
 
-
 CSV_FIELDS = (
     "scenario", "model", "seed", "throughput_veh_h", "avg_waiting_s", "avg_delay_s",
     "avg_queue_m", "total_travel_time_s", "fairness_entropy", "fairness_jain", "disparity_ratio",
     "delay_N", "delay_E", "delay_S", "delay_W",
 )
-
 
 def save_csv(rows: list[dict], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -151,7 +134,6 @@ def save_csv(rows: list[dict], path: Path) -> None:
             out = {k: r.get(k, "") for k in CSV_FIELDS}
             out.update(delay_N=d[0], delay_E=d[1], delay_S=d[2], delay_W=d[3])
             writer.writerow(out)
-
 
 def load_csv(path: Path) -> list[dict]:
     rows = []

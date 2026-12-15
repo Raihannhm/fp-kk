@@ -15,11 +15,11 @@ from evaluation import evaluate_sumo
 from gwo import optimize as gwo_optimize
 from objectives import OBJECTIVES
 from pso import optimize as pso_optimize
-from run_optimization import RESULTS_DIR, SCENARIOS, run
+from run_optimization import BASELINES, RESULTS_DIR, SCENARIOS, run
 
 OPT_FNS = {"pso": pso_optimize, "gwo": gwo_optimize, "aco": aco_optimize}
 ALGOS = tuple(OPT_FNS)
-OBJECTIVE_MODELS = ("ttt", "shannon", "hybrid")
+STAGE2_MODELS = ("fixed", "ttt", "shannon", "hybrid")
 STAGE1_SEEDS = range(1, 11)
 STAGE2_SEEDS = range(11, 21)
 ALPHA = 0.05
@@ -34,7 +34,7 @@ STAGE2_METRICS = (
 )
 
 def run_dir_of(scenario, model, optimizer, seed):
-    suffix = "" if optimizer == "pso" else f"_{optimizer}"
+    suffix = "" if optimizer == "pso" or model in BASELINES else f"_{optimizer}"
     return RESULTS_DIR / scenario / f"{model}{suffix}_seed{seed}"
 
 def job(scenario, model, optimizer, seed, reuse):
@@ -50,7 +50,8 @@ def job(scenario, model, optimizer, seed, reuse):
     metrics = evaluate_sumo(run_dir / f"{scenario}_tripinfo.xml",
                             run_dir / f"{scenario}_queue.xml", SIM_DURATION_S)
     return {
-        "scenario": scenario, "model": model, "optimizer": optimizer, "seed": seed,
+        "scenario": scenario, "model": model,
+        "optimizer": model if model in BASELINES else optimizer, "seed": seed,
         **{k: metrics[k] for k in METRIC_KEYS},
         "opt_mean_s": summary.get("opt_mean_s", 0.0),
     }
@@ -175,14 +176,14 @@ def stage1(workers, reuse):
     return chosen
 
 def stage2(optimizer, workers, reuse):
-    jobs = [(sc, m, optimizer, sd) for sc in SCENARIOS for m in OBJECTIVE_MODELS for sd in STAGE2_SEEDS]
+    jobs = [(sc, m, optimizer, sd) for sc in SCENARIOS for m in STAGE2_MODELS for sd in STAGE2_SEEDS]
     rows = run_jobs(jobs, workers, reuse)
     save_csv(rows, OUT_DIR / "stage2_runs.csv")
 
     report = {"optimizer": optimizer, "per_scenario": {}}
     for sc in SCENARIOS:
         report["per_scenario"][sc] = {
-            name: compare(rows, key, "model", OBJECTIVE_MODELS, (sc,), lower)
+            name: compare(rows, key, "model", STAGE2_MODELS, (sc,), lower)
             for name, key, lower in STAGE2_METRICS
         }
         print(f"[{sc}]")
