@@ -27,9 +27,8 @@ from traci_integration import APPROACH_EDGES, TraCIController
 from traci_integration.traci_controller import CONFIG_DIR
 
 SCENARIOS = ("balanced", "unbalanced", "high_volume")
-BASELINES = ("fixed", "actuated")   # tanpa optimizer
+BASELINES = ("fixed",)   # tanpa optimizer
 MODELS = (*BASELINES, *OBJECTIVES)
-ACTUATED_FILE = CONFIG_DIR.parent / "network" / "actuated.add.xml"
 OPTIMIZERS = {"pso": pso_optimize, "gwo": gwo_optimize, "aco": aco_optimize}
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 
@@ -51,10 +50,8 @@ class DemandAwareController(TraCIController):
     """
 
     def __init__(self, scenario: str, run_dir: Path, seed: int, window: float = 300.0,
-                 gui: bool = False, record: bool = False, actuated: bool = False,
-                 delay: int = 40):
+                 gui: bool = False, record: bool = False, delay: int = 40):
         super().__init__(scenario=scenario, gui=gui)
-        self.actuated = actuated
         self.delay = delay
         self.run_dir = run_dir
         self.seed = seed
@@ -79,11 +76,8 @@ class DemandAwareController(TraCIController):
             "--queue-output", out("queue"),
             "--tripinfo-output.write-unfinished", "true",
             "--tripinfo-output.write-undeparted", "true",
-            *(["--additional-files", str(ACTUATED_FILE)] if self.actuated else []),
             *(["--start", "true", "--quit-on-end", "true", "--delay", str(self.delay)] if self.gui else []),
         ])
-        if self.actuated:
-            traci.trafficlight.setProgram(self.tls_id, "actuated")
         for phase, edge in enumerate(APPROACH_EDGES):
             for lane in range(traci.edge.getLaneNumber(edge)):
                 for link in traci.lane.getLinks(f"{edge}_{lane}"):
@@ -183,8 +177,7 @@ def run(scenario: str, model: str, seed: int = 1, steps: int = 3600, interval: i
     baseline = model in BASELINES
     suffix = "" if optimizer == "pso" or baseline else f"_{optimizer}"
     run_dir = RESULTS_DIR / scenario / f"{model}{suffix}_seed{seed}"
-    with DemandAwareController(scenario, run_dir, seed, gui=gui, record=record,
-                               actuated=model == "actuated", delay=delay) as ctrl:
+    with DemandAwareController(scenario, run_dir, seed, gui=gui, record=record, delay=delay) as ctrl:
         solver = Solver(ctrl, seed, optimizer=optimizer)
         history = ctrl.run_optimization_loop(
             total_steps=steps,

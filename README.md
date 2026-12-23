@@ -26,7 +26,6 @@ lewat TraCI memakai **PSO** (utama) atau **GWO** / **ACO** (pembanding), dengan 
 | Model | Nama (`--model`) | Keterangan |
 |---|---|---|
 | Baseline | `fixed` | Fixed-Time, 30 dtk/fase (siklus 132 dtk) |
-| Baseline | `actuated` | Sinyal actuated bawaan SUMO (`actuated.add.xml`) |
 | Model A | `ttt` | Minimasi Total Travel Time |
 | Model B | `shannon` | Fairness antarfase berbasis Shannon Entropy |
 | Model C | `hybrid` | Kombinasi TTT + Shannon Entropy |

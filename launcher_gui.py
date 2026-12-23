@@ -22,7 +22,6 @@ OPTIMIZERS = {
 
 MODELS = {
     "Fixed time (baseline)": ("fixed", False),
-    "Actuated (baseline)": ("actuated", False),
     "TTT (Total Travel Time)": ("ttt", True),
     "Shannon Entropy": ("shannon", True),
     "Hybrid (TTT + Entropy)": ("hybrid", True),

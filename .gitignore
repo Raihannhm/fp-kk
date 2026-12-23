@@ -20,6 +20,13 @@ sumo/output/*.json
 # Hasil run_optimization.py
 results/
 
+# Jupyter, paper & rendered media / compiled PDFs
+paper/
+.ipynb_checkpoints/
+*.mp4
+*.gif
+*.pdf
+
 # IDE & OS
 .vscode/
 .idea/
